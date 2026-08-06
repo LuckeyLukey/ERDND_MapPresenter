@@ -5,6 +5,10 @@ button { font: inherit; }
 .app { width: 100%; height: 100vh; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: radial-gradient(circle at 50% 0, #302b1f, #11100d 55%); }
 .topbar { min-height: 74px; padding: 10px clamp(18px, 3vw, 48px); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #71633a66; }
 .topbar h1 { margin: 0; font-size: clamp(24px, 3vw, 38px); font-weight: 500; letter-spacing: .06em; }
+.region-heading { min-width: 190px; display: grid; gap: 2px; }
+.region-select { max-width: min(420px, 34vw); padding: 3px 32px 3px 0; color: #eee9d8; background: transparent; border: 0; border-bottom: 1px solid #887645; font: 500 clamp(24px, 3vw, 38px)/1.2 Georgia, serif; letter-spacing: .04em; cursor: pointer; }
+.region-select option { color: #eee9d8; background: #1b1811; font-size: 18px; }
+.region-select:focus-visible { outline: 2px solid #d8c47d; outline-offset: 3px; }
 .eyebrow { color: #c3b481; font: 11px Arial, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; }
 .roundtable, .editor-toggle, .export-button, .status button { color: #f4edcf; background: #252116; border: 1px solid #9d8951; padding: 10px 14px; cursor: pointer; }

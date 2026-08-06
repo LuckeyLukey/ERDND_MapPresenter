@@ -74,6 +74,8 @@ Neutrale Vorlagen befinden sich unter `examples/demo-project/`. `npm run setup:d
 ]
 ```
 
+Für mehrere Karten werden einfach weitere Einträge ergänzt. Locations und Präsentationen werden über ihr jeweiliges `region`-Feld zugeordnet. Sobald mindestens zwei Regionen vorhanden sind, erscheint in der Kopfzeile automatisch eine Kartenauswahl.
+
 ### Präsentation hinzufügen
 
 `public/data/presentations.json`:

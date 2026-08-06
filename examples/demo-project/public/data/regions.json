@@ -5,5 +5,10 @@
     "map": "/assets/maps/limgrave.svg",
     "featuredPresentationId": "tafelrunde",
     "featuredLabel": "Treffpunkt"
+  },
+  {
+    "id": "second-region",
+    "name": "Zweite Beispielkarte",
+    "map": "/assets/maps/limgrave.svg"
   }
 ]

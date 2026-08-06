@@ -6,18 +6,19 @@ type Props = {
   onOpen: (id: string) => void;
   editorMode?: boolean;
   selectedId?: string;
+  excludedIds?: string[];
 };
 
-export function PresentationList({ presentations, onOpen, editorMode = false, selectedId }: Props) {
+export function PresentationList({ presentations, onOpen, editorMode = false, selectedId, excludedIds = ['intro', 'tafelrunde'] }: Props) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(true);
   const visiblePresentations = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase('de');
     return presentations
-      .filter((presentation) => !['intro', 'tafelrunde'].includes(presentation.id))
+      .filter((presentation) => !excludedIds.includes(presentation.id))
       .filter((presentation) => presentation.title.toLocaleLowerCase('de').includes(normalizedQuery))
       .sort((left, right) => left.title.localeCompare(right.title, 'de'));
-  }, [presentations, query]);
+  }, [presentations, query, excludedIds]);
 
   return (
     <aside className={open ? 'poi-panel open' : 'poi-panel'} aria-label="Ortsauswahl">
