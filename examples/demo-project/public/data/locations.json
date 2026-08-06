@@ -1,0 +1,22 @@
+[
+  {
+    "id": "demo-ruins",
+    "name": "Alte Ruinen",
+    "region": "demo-region",
+    "x": 33,
+    "y": 58,
+    "presentationId": "demo-ruins",
+    "visible": true,
+    "category": "ruins"
+  },
+  {
+    "id": "forest-camp",
+    "name": "Waldlager",
+    "region": "demo-region",
+    "x": 67,
+    "y": 45,
+    "presentationId": "forest-camp",
+    "visible": true,
+    "category": "landmark"
+  }
+]

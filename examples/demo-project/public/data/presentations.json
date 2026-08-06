@@ -1,0 +1,27 @@
+[
+  {
+    "id": "demo-ruins",
+    "title": "Alte Ruinen",
+    "region": "demo-region",
+    "slides": [
+      "/assets/presentations/demo-ruins/001.svg",
+      "/assets/presentations/demo-ruins/002.svg"
+    ]
+  },
+  {
+    "id": "forest-camp",
+    "title": "Waldlager",
+    "region": "demo-region",
+    "slides": [
+      "/assets/presentations/forest-camp/001.svg"
+    ]
+  },
+  {
+    "id": "tafelrunde",
+    "title": "Zentraler Treffpunkt",
+    "region": "demo-region",
+    "slides": [
+      "/assets/presentations/forest-camp/001.svg"
+    ]
+  }
+]

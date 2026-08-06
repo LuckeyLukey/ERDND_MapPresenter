@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+*.tsbuildinfo
+
+# Campaign-specific content stays local. Generic demo content lives in examples/.
+/public/assets/
+/public/data/*.json

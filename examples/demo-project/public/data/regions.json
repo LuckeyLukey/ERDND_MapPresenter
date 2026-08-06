@@ -1,0 +1,9 @@
+[
+  {
+    "id": "demo-region",
+    "name": "Beispielregion",
+    "map": "/assets/maps/limgrave.svg",
+    "featuredPresentationId": "tafelrunde",
+    "featuredLabel": "Treffpunkt"
+  }
+]
