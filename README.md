@@ -12,6 +12,8 @@ Eine lokale, datengetriebene Webanwendung für interaktive Kampagnenkarten und b
 - Vollbildmodus und Vorladen benachbarter Bilder
 - Sichtbarkeit einzelner Locations konfigurierbar
 - lokale JSON-Konfiguration ohne Backend oder Datenbank
+- Inhaltsmanager zum Hochladen von Karten und Slides
+- lokale Browser-Datenbank mit ZIP-Import und -Export
 - vollständig offline nutzbar
 
 ## Voraussetzungen
@@ -38,6 +40,22 @@ npm run preview
 Der Inhalt von `dist/` kann über jeden einfachen statischen Webserver ausgeliefert werden. Zur Laufzeit werden keine externen Dienste benötigt.
 
 ## Eigene Kampagne einrichten
+
+### Über die Anwendung
+
+Über **Inhalte** in der Kopfzeile öffnet sich der integrierte Inhaltsmanager. Dort können ohne manuelle Dateibearbeitung:
+
+- neue Karten und Regionen angelegt werden,
+- neue POIs mit mehreren Slides hinzugefügt werden,
+- weitere Slides an bestehende POIs angehängt werden,
+- Kampagnendaten und Bilder als ZIP gesichert werden,
+- zuvor exportierte ZIP-Backups wieder importiert werden.
+
+Hochgeladene Inhalte werden in der lokalen Browser-Datenbank (IndexedDB) gespeichert und mit den statischen JSON-Daten zusammengeführt. Sie sind an das jeweilige Browserprofil gebunden. Für Übertragung, Sicherung oder einen Browserwechsel sollte regelmäßig ein ZIP-Backup exportiert werden.
+
+Der Button **Änderungen anwenden** lädt die Anwendung neu und aktiviert neu hinzugefügte Karten und Präsentationen.
+
+### Über Projektdateien
 
 Kampagnendaten und Medien liegen lokal unter `public/` und werden absichtlich nicht in Git aufgenommen:
 

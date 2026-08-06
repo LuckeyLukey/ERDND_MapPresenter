@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { locationsSchema, presentationsSchema, regionsSchema, type Location, type Presentation, type Region } from '../types/data';
+import { loadStoredCampaign, mergeById, resolveStoredAssets } from '../storage/campaignStore';
 
 type DataState =
   | { status: 'loading' }
@@ -16,13 +17,16 @@ export function useData(): DataState {
         if (!locationsResponse.ok) throw new Error(`/data/locations.json (${locationsResponse.status})`);
         if (!presentationsResponse.ok) throw new Error(`/data/presentations.json (${presentationsResponse.status})`);
         if (!regionsResponse.ok) throw new Error(`/data/regions.json (${regionsResponse.status})`);
-        return Promise.all([locationsResponse.json(), presentationsResponse.json(), regionsResponse.json()]);
+        return Promise.all([locationsResponse.json(), presentationsResponse.json(), regionsResponse.json(), loadStoredCampaign()]);
       })
-      .then(([locations, presentations, regions]) => ({
-        locations: locationsSchema.parse(locations),
-        presentations: presentationsSchema.parse(presentations),
-        regions: regionsSchema.parse(regions),
-      }))
+      .then(([locations, presentations, regions, stored]) => {
+        const resolved = resolveStoredAssets(stored);
+        return {
+          locations: mergeById(locationsSchema.parse(locations), resolved.locations),
+          presentations: mergeById(presentationsSchema.parse(presentations), resolved.presentations),
+          regions: mergeById(regionsSchema.parse(regions), resolved.regions),
+        };
+      })
       .then((data) => active && setState({ status: 'ready', ...data }))
       .catch((error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
