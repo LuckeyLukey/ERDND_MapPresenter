@@ -16,6 +16,7 @@ Eine lokale, datengetriebene Webanwendung für interaktive Kampagnenkarten und b
 - Inhaltsmanager zum Hochladen von Karten und Slides
 - lokale Browser-Datenbank mit ZIP-Import und -Export
 - vollständig offline nutzbar
+- optional als statische Website (z. B. Cloudflare Pages), Bilder bleiben auf dem eigenen Rechner
 
 ## Voraussetzungen
 
@@ -38,7 +39,47 @@ npm run build
 npm run preview
 ```
 
-Der Build kopiert alle Kampagnen nach `dist/campaign-files/`. Der Inhalt von `dist/` kann dann über jeden statischen Webserver ausgeliefert werden, der unbekannte Pfade auf `index.html` umleitet. Zur Laufzeit werden keine externen Dienste benötigt.
+Der Build kopiert alle Kampagnen nach `dist/campaign-files/`. (Für eine Website ohne mitkopierte Bilder siehe [Auf Cloudflare Pages betreiben](#auf-cloudflare-pages-betreiben-bilder-bleiben-lokal).) Der Inhalt von `dist/` kann dann über jeden statischen Webserver ausgeliefert werden, der unbekannte Pfade auf `index.html` umleitet. Zur Laufzeit werden keine externen Dienste benötigt.
+
+## Auf Cloudflare Pages betreiben (Bilder bleiben lokal)
+
+Der Map Presenter kann als reine statische Website im Internet laufen, ohne dass Karten und Screenshots hochgeladen werden. Online liegt nur die App selbst (etwa 0,5 MB). Beim Öffnen fragt sie nach deinem **Kampagnen-Ordner auf diesem Rechner** und liest die Bilder direkt von der Festplatte. Es entstehen keine Speicherkosten, egal wie viele Bilder die Kampagnen haben.
+
+So funktioniert es im Browser:
+
+- **Chrome und Edge:** Beim ersten Mal **Ordner wählen** und den Kampagnen-Ordner auswählen (z. B. `D:\Pen-and-Paper\Kampagnen`). Der Browser merkt sich den Ordner. Nach einem Neustart genügt ein Klick auf **„Kampagnen“ wieder öffnen** und die Bestätigung des Zugriffs.
+- **Firefox und Safari:** Der Ordner muss nach jedem Neuladen erneut gewählt werden. Der Browser fragt dabei eventuell, ob die Dateien „hochgeladen“ werden sollen. Das ist nur die Standardformulierung, die Dateien verlassen den Rechner nicht.
+- Gewählt werden kann der Kampagnen-Ordner (ein Unterordner pro Kampagne) oder der Ordner einer einzelnen Kampagne. Über **Ordner** in der Kopfzeile lässt sich jederzeit ein anderer Ordner öffnen.
+- Die Kampagnen sind nur auf Geräten sichtbar, auf denen der Ordner liegt. Liegt er in einem Cloud-Ordner wie OneDrive oder Dropbox, funktioniert es auf allen Rechnern, die ihn synchronisieren.
+- Im Inhaltsmanager hochgeladene Karten und Slides landen wie bisher in der Browser-Datenbank dieses Browsers, nicht bei Cloudflare.
+
+### Einrichten über GitHub (empfohlen)
+
+1. Im Cloudflare-Dashboard **Workers & Pages → Erstellen → Pages → Mit Git verbinden** wählen und dieses Repository auswählen.
+2. Build-Einstellungen:
+   - Framework-Voreinstellung: **Keine**
+   - Build-Befehl: `npm run build:cloudflare`
+   - Build-Ausgabeverzeichnis: `dist`
+3. **Speichern und bereitstellen.** Nach etwa einer Minute ist die App unter `https://<projektname>.pages.dev` erreichbar. Jeder Push auf den Hauptbranch aktualisiert sie automatisch.
+
+Die Node-Version legt die Datei `.node-version` fest. Weil `dist/` keine `404.html` enthält, leitet Cloudflare Pages alle Pfade wie `/erdnd/location/xyz` automatisch auf die App um.
+
+### Ohne GitHub direkt hochladen
+
+```powershell
+npm run build:cloudflare
+npx wrangler pages deploy dist --project-name map-presenter
+```
+
+Beim ersten Aufruf öffnet `wrangler` ein Browserfenster zur Anmeldung bei Cloudflare.
+
+### Lokal ausprobieren
+
+`npm run dev:folder` startet die App im selben Modus wie auf Cloudflare, also mit Ordnerauswahl statt mit dem Kampagnen-Ordner aus der Konfiguration. Der normale Betrieb mit `npm run dev` bzw. `Start_MapPresenter.cmd` bleibt unverändert.
+
+### Zugriff schützen (optional)
+
+Die App enthält keine Kampagneninhalte, deshalb sieht ein Fremder unter der Adresse nur die leere Ordnerauswahl. Wer die Seite trotzdem nicht öffentlich haben möchte, kann sie in Cloudflare unter **Zero Trust → Access** mit einer Anmeldung per E-Mail-Code schützen (bis 50 Nutzer kostenlos).
 
 ## Kampagnen
 

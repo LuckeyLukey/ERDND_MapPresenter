@@ -18,9 +18,12 @@ export const campaignBase = (campaignId: string) => `${CONTENT_PREFIX}${encodeUR
  * <Kampagne>/assets/maps/karte.webp. Vollständige URLs (https:, data:, blob:, local:) bleiben unverändert.
  */
 export function resolveContentPath(campaignId: string, value: string): string {
-  if (/^[a-z][a-z0-9+.-]*:/iu.test(value) || value.startsWith(CONTENT_PREFIX)) return value;
+  if (isExternalPath(value) || value.startsWith(CONTENT_PREFIX)) return value;
   return `${campaignBase(campaignId)}${value.replace(/^\.?\/+/u, '')}`;
 }
+
+/** Vollständige URLs (https:, data:, blob:, local: …), die nicht im Kampagnenordner liegen. */
+export const isExternalPath = (value: string) => /^[a-z][a-z0-9+.-]*:/iu.test(value);
 
 export async function fetchCampaigns(): Promise<CampaignSummary[]> {
   const response = await fetch(`${CONTENT_PREFIX}index.json`);
