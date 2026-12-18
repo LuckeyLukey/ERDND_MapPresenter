@@ -89,3 +89,4 @@ button { font: inherit; }
 .folder-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .folder-actions button { color: #f4edcf; background: #252116; border: 1px solid #9d8951; padding: 12px 18px; cursor: pointer; font-size: 16px; }
 .folder-actions button.primary { background: #4a3f22; border-color: #d8c07a; }
+.save-error { max-width: 260px; color: #f1b1a8; font-size: 13px; }

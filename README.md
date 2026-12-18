@@ -185,8 +185,11 @@ Slides sollten mit führenden Nullen benannt werden. Jedes Bildformat, das der B
 3. Einen POI aus der Liste wählen.
 4. Auf die gewünschte Kartenposition klicken.
 5. Weitere Marker setzen oder verschieben.
-6. **JSON exportieren** auswählen.
-7. Die heruntergeladene Datei als `data/locations.json` in den Ordner der Kampagne speichern.
+6. **Im Ordner speichern** auswählen. Die Koordinaten landen direkt in `data/locations.json` im Ordner der Kampagne.
+
+**Im Ordner speichern** gibt es mit `npm run dev` und auf Cloudflare Pages in Chrome und Edge (der Browser fragt beim ersten Speichern, ob die App in den Ordner schreiben darf). In Firefox und Safari oder bei `npm run preview` stattdessen **JSON exportieren** wählen und die heruntergeladene Datei als `data/locations.json` in den Ordner der Kampagne legen.
+
+Weil Karten, Slides und Koordinaten so alle im Kampagnenordner liegen, lässt er sich auf ein anderes Gerät kopieren oder per OneDrive, Dropbox o. Ä. synchronisieren und dort genauso öffnen. Nur Inhalte, die über **Inhalte** hochgeladen wurden, bleiben im jeweiligen Browser; sie werden mit dem ZIP-Export übertragen.
 
 Die Koordinaten werden als Prozentwerte zwischen 0 und 100 gespeichert und skalieren deshalb gemeinsam mit dem Kartenbild.
 

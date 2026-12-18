@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { cp, mkdir, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Connect, Plugin, ResolvedConfig } from 'vite';
 import { CONTENT_PREFIX, listCampaigns, resolveCampaignFile, resolveCampaignsDir } from '../scripts/campaign-library.mjs';
@@ -53,11 +53,42 @@ export function campaignsPlugin(): Plugin {
       .catch(() => { response.statusCode = 404; response.end(); });
   };
 
+  /**
+   * Nur im Entwicklungsserver: PUT /campaign-files/<id>/data/<name>.json speichert eine Datendatei
+   * der Kampagne (z. B. die im Marker-Editor gesetzten Koordinaten).
+   */
+  const saveMiddleware: Connect.NextHandleFunction = (request, response, next) => {
+    const url = request.url?.split('?')[0] ?? '';
+    if (request.method !== 'PUT' || !url.startsWith(CONTENT_PREFIX)) return next();
+    const relative = url.slice(CONTENT_PREFIX.length);
+    const file = resolveCampaignFile(campaignsDir, relative);
+    const fail = (status: number, message: string) => { response.statusCode = status; response.end(message); };
+    if (!file || !/^[a-z0-9][a-z0-9-]*\/data\/[a-z0-9-]+\.json$/u.test(decodeURIComponent(relative))) return fail(400, 'Nur data/*.json einer Kampagne kann gespeichert werden.');
+    const chunks: Buffer[] = [];
+    request.on('data', (chunk: Buffer) => chunks.push(chunk));
+    request.on('end', () => {
+      const body = Buffer.concat(chunks).toString('utf8');
+      try { JSON.parse(body); } catch { return fail(400, 'Kein gültiges JSON.'); }
+      const campaignDir = path.join(campaignsDir, relative.split('/')[0]);
+      isCampaign(campaignDir)
+        .then(async (exists) => {
+          if (!exists) return fail(404, 'Kampagne nicht gefunden.');
+          await mkdir(path.dirname(file), { recursive: true });
+          await writeFile(`${file}.tmp`, body);
+          await rename(`${file}.tmp`, file);
+          response.statusCode = 204;
+          response.end();
+        })
+        .catch((error: unknown) => fail(500, error instanceof Error ? error.message : String(error)));
+    });
+  };
+
   return {
     name: 'map-presenter-campaigns',
     configResolved(resolved) { config = resolved; },
     configureServer(server) {
       server.config.logger.info(`  Kampagnen-Ordner: ${campaignsDir}`);
+      server.middlewares.use(saveMiddleware);
       server.middlewares.use(middleware);
     },
     configurePreviewServer(server) {
@@ -77,4 +108,8 @@ export function campaignsPlugin(): Plugin {
       config.logger.info(`${campaigns.length} Kampagne(n) aus ${campaignsDir} nach ${target} kopiert.`);
     },
   };
+}
+
+async function isCampaign(directory: string) {
+  return (await stat(directory).catch(() => undefined))?.isDirectory() ?? false;
 }
