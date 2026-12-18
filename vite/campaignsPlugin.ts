@@ -19,7 +19,8 @@ const MIME_TYPES: Record<string, string> = {
  * Liefert die Kampagnen aus einem frei wählbaren Ordner außerhalb des App-Codes aus:
  * - GET /campaign-files/index.json  → Liste aller Kampagnen
  * - GET /campaign-files/<id>/...    → Dateien einer Kampagne
- * Beim Build wird der Kampagnen-Ordner nach dist/campaign-files kopiert.
+ * Beim Build wird der Kampagnen-Ordner nach dist/campaign-files kopiert, außer bei
+ * VITE_CONTENT_SOURCE=folder (npm run build:cloudflare): Dann bleiben alle Bilder auf dem eigenen Rechner.
  */
 export function campaignsPlugin(): Plugin {
   const campaignsDir = resolveCampaignsDir();
@@ -64,6 +65,10 @@ export function campaignsPlugin(): Plugin {
     },
     async closeBundle() {
       if (config.command !== 'build' || process.env.VITEST) return;
+      if (config.env.VITE_CONTENT_SOURCE === 'folder') {
+        config.logger.info('Kampagnen werden nicht mitgebaut: Die App liest sie im Browser aus einem lokalen Ordner.');
+        return;
+      }
       const target = path.resolve(config.root, config.build.outDir, CONTENT_PREFIX.slice(1));
       const campaigns = await listCampaigns(campaignsDir);
       await mkdir(target, { recursive: true });

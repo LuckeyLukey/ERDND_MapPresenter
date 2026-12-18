@@ -1,37 +1,39 @@
 import { useEffect, useState } from 'react';
 import { locationsSchema, presentationsSchema, regionsSchema, type Location, type Presentation, type Region } from '../types/data';
 import { loadStoredCampaign, mergeById, resolveStoredAssets } from '../storage/campaignStore';
-import { campaignBase, resolveContentPath } from '../campaigns/campaigns';
+import { useContentSource } from '../campaigns/sources';
 
 type DataState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; locations: Location[]; presentations: Presentation[]; regions: Region[] };
 
-/** Lädt eine Datendatei der Kampagne. Fehlt sie, gilt sie als leer. */
-async function loadList(campaignId: string, name: string): Promise<unknown> {
-  const url = `${campaignBase(campaignId)}data/${name}.json`;
-  const response = await fetch(url);
-  if (response.status === 404) return [];
-  if (!response.ok) throw new Error(`${url} (${response.status})`);
-  try { return await response.json(); }
-  catch { throw new Error(`${url} ist kein gültiges JSON.`); }
-}
-
 export function useData(campaignId: string): DataState {
+  const source = useContentSource();
   const [state, setState] = useState<DataState>({ status: 'loading' });
 
   useEffect(() => {
     let active = true;
+    const created: string[] = [];
     setState({ status: 'loading' });
-    const resolve = (value: string) => resolveContentPath(campaignId, value);
-    Promise.all([loadList(campaignId, 'locations'), loadList(campaignId, 'presentations'), loadList(campaignId, 'regions'), loadStoredCampaign(campaignId)])
-      .then(([locations, presentations, regions, stored]) => {
+    const resolve = async (value: string) => {
+      const url = await source.resolveAsset(campaignId, value);
+      if (url !== value) {
+        if (active) created.push(url); else source.release([url]);
+      }
+      return url;
+    };
+    // Fehlende Datendateien gelten als leer.
+    const loadList = async (name: string) => (await source.readJson(campaignId, `data/${name}.json`)) ?? [];
+    Promise.all([loadList('locations'), loadList('presentations'), loadList('regions'), loadStoredCampaign(campaignId)])
+      .then(async ([locations, presentations, regions, stored]) => {
         const local = resolveStoredAssets(stored);
+        const resolvedPresentations = await Promise.all(presentationsSchema.parse(presentations).map(async (item) => ({ ...item, slides: await Promise.all(item.slides.map(resolve)) })));
+        const resolvedRegions = await Promise.all(regionsSchema.parse(regions).map(async (item) => ({ ...item, map: await resolve(item.map) })));
         return {
           locations: mergeById(locationsSchema.parse(locations), local.locations),
-          presentations: mergeById(presentationsSchema.parse(presentations).map((item) => ({ ...item, slides: item.slides.map(resolve) })), local.presentations),
-          regions: mergeById(regionsSchema.parse(regions).map((item) => ({ ...item, map: resolve(item.map) })), local.regions),
+          presentations: mergeById(resolvedPresentations, local.presentations),
+          regions: mergeById(resolvedRegions, local.regions),
         };
       })
       .then((data) => active && setState({ status: 'ready', ...data }))
@@ -39,8 +41,8 @@ export function useData(campaignId: string): DataState {
         const message = error instanceof Error ? error.message : String(error);
         if (active) setState({ status: 'error', message });
       });
-    return () => { active = false; };
-  }, [campaignId]);
+    return () => { active = false; source.release(created); };
+  }, [campaignId, source]);
 
   return state;
 }
