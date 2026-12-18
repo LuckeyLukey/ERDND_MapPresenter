@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 
-title ERDND Map Presenter
+title Map Presenter
 
 where node.exe >nul 2>&1
 if errorlevel 1 (
@@ -27,7 +27,7 @@ if not exist "node_modules\" (
 )
 
 echo.
-echo ERDND Map Presenter wird gestartet ...
+echo Map Presenter wird gestartet ...
 echo Der Browser oeffnet sich automatisch.
 echo Zum Beenden dieses Fenster schliessen oder Strg+C druecken.
 echo.

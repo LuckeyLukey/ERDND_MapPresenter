@@ -4,8 +4,8 @@
     "title": "Alte Ruinen",
     "region": "demo-region",
     "slides": [
-      "/assets/presentations/demo-ruins/001.svg",
-      "/assets/presentations/demo-ruins/002.svg"
+      "assets/presentations/demo-ruins/001.svg",
+      "assets/presentations/demo-ruins/002.svg"
     ]
   },
   {
@@ -13,7 +13,7 @@
     "title": "Waldlager",
     "region": "demo-region",
     "slides": [
-      "/assets/presentations/forest-camp/001.svg"
+      "assets/presentations/forest-camp/001.svg"
     ]
   },
   {
@@ -21,7 +21,7 @@
     "title": "Zentraler Treffpunkt",
     "region": "demo-region",
     "slides": [
-      "/assets/presentations/forest-camp/001.svg"
+      "assets/presentations/forest-camp/001.svg"
     ]
   }
 ]

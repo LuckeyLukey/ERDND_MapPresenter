@@ -3,6 +3,11 @@ dist/
 *.log
 *.tsbuildinfo
 
-# Campaign-specific content stays local. Generic demo content lives in examples/.
+# Kampagneninhalte gehören nicht zum App-Code. Standard-Ablageort ist ./campaigns,
+# ein eigener Ordner kann in map-presenter.config.json festgelegt werden.
+/campaigns/
+/map-presenter.config.json
+
+# Altes Format (vor der Kampagnenunterstützung)
 /public/assets/
 /public/data/*.json

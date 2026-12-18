@@ -2,13 +2,13 @@
   {
     "id": "demo-region",
     "name": "Beispielregion",
-    "map": "/assets/maps/limgrave.svg",
+    "map": "assets/maps/demo-map.svg",
     "featuredPresentationId": "tafelrunde",
     "featuredLabel": "Treffpunkt"
   },
   {
     "id": "second-region",
     "name": "Zweite Beispielkarte",
-    "map": "/assets/maps/limgrave.svg"
+    "map": "assets/maps/demo-map.svg"
   }
 ]

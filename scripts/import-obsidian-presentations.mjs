@@ -1,19 +1,23 @@
 import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
-import { fileURLToPath } from 'node:url';
+import { isDirectory, resolveCampaignsDir, toSlug } from './campaign-library.mjs';
 
-const DEFAULT_SLIDES = 'Regions\\Limgrave\\Slides';
 const SUPPORTED_EXTENSIONS = new Set(['.webp']);
 const OBSIDIAN_EMBED = /!\[\[([^\]|]+\.(?:webp))(?:\|[^\]]+)?\]\]/giu;
 
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = parseArgs(process.argv.slice(2));
 if (!args.vault) throw new Error('Bitte den Obsidian-Vault mit --vault "PFAD" angeben.');
+if (!args.slides) throw new Error('Bitte den Slides-Ordner im Vault mit --slides "PFAD" angeben.');
+if (!args.campaign) throw new Error('Bitte die Ziel-Kampagne mit --campaign ID angeben.');
 const vaultRoot = path.resolve(args.vault);
-const slidesRoot = path.resolve(vaultRoot, args.slides ?? DEFAULT_SLIDES);
-const destinationRoot = path.join(projectRoot, 'public', 'assets', 'presentations', 'limgrave');
-const dataFile = path.join(projectRoot, 'public', 'data', 'presentations.json');
+const slidesRoot = path.resolve(vaultRoot, args.slides);
+// Standard: Name des übergeordneten Ordners, z. B. Regions\Limgrave\Slides → limgrave
+const regionId = args.region ?? toSlug(path.basename(path.basename(slidesRoot).toLowerCase() === 'slides' ? path.dirname(slidesRoot) : slidesRoot));
+const campaignRoot = path.join(resolveCampaignsDir(), args.campaign);
+if (!(await isDirectory(campaignRoot))) throw new Error(`Kampagne nicht gefunden: ${campaignRoot}`);
+const destinationRoot = path.join(campaignRoot, 'assets', 'presentations', regionId);
+const dataFile = path.join(campaignRoot, 'data', 'presentations.json');
 const stagingRoot = `${destinationRoot}.importing`;
 
 await assertDirectory(vaultRoot, 'Obsidian-Vault');
@@ -82,21 +86,28 @@ try {
 
       const filename = `${String(index + 1).padStart(3, '0')}.webp`;
       await cp(source, path.join(targetDirectory, filename), { errorOnExist: true });
-      slides.push(`/assets/presentations/limgrave/${id}/${filename}`);
+      slides.push(`assets/presentations/${regionId}/${id}/${filename}`);
     }
 
     presentations.push({
       id,
       title,
-      region: 'limgrave',
+      region: regionId,
       slides,
       source: path.relative(vaultRoot, markdownPath).replaceAll(path.sep, '/'),
     });
     process.stdout.write(`✓ ${title}: ${slides.length} Bilder\n`);
   }
 
+  // Vorhandene Präsentationen anderer Regionen bleiben erhalten; gleiche IDs werden ersetzt.
+  const existing = await readFile(dataFile, 'utf8').then((content) => JSON.parse(content)).catch((error) => {
+    if (error?.code === 'ENOENT') return [];
+    throw new Error(`${dataFile} konnte nicht gelesen werden: ${error.message}`);
+  });
+  const importedIds = new Set(presentations.map((presentation) => presentation.id));
+  const merged = [...existing.filter((presentation) => !importedIds.has(presentation.id)), ...presentations];
   await mkdir(path.dirname(dataFile), { recursive: true });
-  await writeFile(dataFile, `${JSON.stringify(presentations, null, 2)}\n`, 'utf8');
+  await writeFile(dataFile, `${JSON.stringify(merged, null, 2)}\n`, 'utf8');
   await mkdir(path.dirname(destinationRoot), { recursive: true });
   await rename(stagingRoot, destinationRoot);
 
@@ -112,7 +123,7 @@ function parseArgs(values) {
   const parsed = {};
   for (let index = 0; index < values.length; index += 1) {
     const current = values[index];
-    if (current !== '--vault' && current !== '--slides') {
+    if (!['--vault', '--slides', '--campaign', '--region'].includes(current)) {
       throw new Error(`Unbekanntes Argument: ${current}`);
     }
     const value = values[index + 1];
@@ -133,16 +144,6 @@ function resolveVaultReference(reference, root) {
     throw new Error(`Bildreferenz liegt außerhalb des Vaults: ${reference}`);
   }
   return resolved;
-}
-
-function toSlug(value) {
-  return value
-    .normalize('NFKD')
-    .replaceAll('ß', 'ss')
-    .replace(/[\u0300-\u036f]/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/gu, '-')
-    .replace(/^-+|-+$/gu, '');
 }
 
 async function exists(target) {

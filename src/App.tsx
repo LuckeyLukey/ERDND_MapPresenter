@@ -1,42 +1,65 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Navigate, Route, Routes, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MapView } from './components/MapView';
 import { PresentationViewer } from './components/PresentationViewer';
 import { PresentationList } from './components/PresentationList';
 import { ContentManager } from './components/ContentManager';
+import { CampaignHome } from './components/CampaignHome';
+import { useCampaigns } from './hooks/useCampaigns';
 import { useData } from './hooks/useData';
 import { locationsSchema, type Location, type Presentation } from './types/data';
 import type { Region } from './types/data';
+import type { CampaignSummary } from './campaigns/campaigns';
 import { contentForRegion } from './utils/regions';
-import { mergeById } from './storage/campaignStore';
-
-const STORED_LOCATIONS_KEY = 'erdnd-map-presenter.locations';
+import { markersStorageKey, mergeById } from './storage/campaignStore';
 
 export default function App() {
-  const data = useData();
-  const [managerOpen, setManagerOpen] = useState(false);
-  if (data.status === 'loading') return <div className="status">Kampagnendaten werden geladen …</div>;
-  if (data.status === 'error') return <div className="status error"><h1>Datenfehler</h1><code>{data.message}</code></div>;
-  return <><Routes><Route path="/" element={<MapPage locations={data.locations} presentations={data.presentations} regions={data.regions} onManage={() => setManagerOpen(true)} />} /><Route path="/location/:id" element={<PresentationPage presentations={data.presentations} />} /><Route path="*" element={<Navigate to="/" replace />} /></Routes>{managerOpen && <ContentManager baseRegions={data.regions} basePresentations={data.presentations} onClose={() => setManagerOpen(false)} />}</>;
+  const state = useCampaigns();
+  if (state.status === 'loading') return <div className="status">Kampagnen werden geladen …</div>;
+  if (state.status === 'error') return <div className="status error"><h1>Kampagnen konnten nicht geladen werden</h1><code>{state.message}</code></div>;
+  return <Routes><Route path="/" element={<CampaignHome campaigns={state.campaigns} />} /><Route path="/:campaignId/*" element={<CampaignRoute campaigns={state.campaigns} />} /></Routes>;
 }
 
-function MapPage({ locations, presentations, regions, onManage }: { locations: Location[]; presentations: Presentation[]; regions: Region[]; onManage: () => void }) {
+function CampaignRoute({ campaigns }: { campaigns: CampaignSummary[] }) {
+  const { campaignId } = useParams();
+  const { pathname, search } = useLocation();
+  const campaign = campaigns.find((item) => item.id === campaignId);
+  // Alte Links ohne Kampagne (z. B. /location/xyz) führen bei nur einer Kampagne weiterhin ans Ziel.
+  if (!campaign && campaigns.length === 1) return <Navigate to={`/${campaigns[0].id}${pathname}${search}`} replace />;
+  if (!campaign) return <div className="status error"><h1>Kampagne nicht gefunden</h1><code>{campaignId}</code><Link className="status-link" to="/">Zur Kampagnenübersicht</Link></div>;
+  return <CampaignApp key={campaign.id} campaign={campaign} canSwitch={campaigns.length > 1} />;
+}
+
+function CampaignApp({ campaign, canSwitch }: { campaign: CampaignSummary; canSwitch: boolean }) {
+  const data = useData(campaign.id);
+  const [managerOpen, setManagerOpen] = useState(false);
+  useEffect(() => { document.title = `${campaign.name} – Map Presenter`; }, [campaign.name]);
+  if (data.status === 'loading') return <div className="status">Kampagnendaten werden geladen …</div>;
+  if (data.status === 'error') return <div className="status error"><h1>Datenfehler in „{campaign.name}“</h1><code>{data.message}</code></div>;
+  const base = `/${campaign.id}`;
+  return <><Routes><Route index element={<MapPage campaign={campaign} base={base} canSwitch={canSwitch} locations={data.locations} presentations={data.presentations} regions={data.regions} onManage={() => setManagerOpen(true)} />} /><Route path="location/:id" element={<PresentationPage base={base} presentations={data.presentations} />} /><Route path="*" element={<Navigate to={base} replace />} /></Routes>{managerOpen && <ContentManager campaign={campaign} baseRegions={data.regions} basePresentations={data.presentations} onClose={() => setManagerOpen(false)} />}</>;
+}
+
+type MapPageProps = { campaign: CampaignSummary; base: string; canSwitch: boolean; locations: Location[]; presentations: Presentation[]; regions: Region[]; onManage: () => void };
+
+function MapPage({ campaign, base, canSwitch, locations, presentations, regions, onManage }: MapPageProps) {
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
+  const markersKey = markersStorageKey(campaign.id);
   const requestedRegion = search.get('region');
-  const region = regions.find((item) => item.id === requestedRegion) ?? regions[0];
-  const featuredFirstSlide = presentations.find((item) => item.id === region.featuredPresentationId)?.slides[0];
+  const region: Region | undefined = regions.find((item) => item.id === requestedRegion) ?? regions[0];
+  const featuredFirstSlide = presentations.find((item) => item.id === region?.featuredPresentationId)?.slides[0];
   const [editorMode, setEditorMode] = useState(false);
   const [selectedId, setSelectedId] = useState<string>();
   const [draftLocations, setDraftLocations] = useState<Location[]>(() => {
     try {
-      const stored = localStorage.getItem(STORED_LOCATIONS_KEY);
+      const stored = localStorage.getItem(markersKey);
       if (stored) return mergeById(locations, locationsSchema.parse(JSON.parse(stored)));
-    } catch { localStorage.removeItem(STORED_LOCATIONS_KEY); }
+    } catch { localStorage.removeItem(markersKey); }
     return locations;
   });
-  const regionContent = useMemo(() => contentForRegion(region.id, draftLocations, presentations), [region.id, draftLocations, presentations]);
-  const open = (id: string) => navigate(`/location/${id}`);
+  const regionContent = useMemo(() => contentForRegion(region?.id ?? '', draftLocations, presentations), [region?.id, draftLocations, presentations]);
+  const open = (id: string) => navigate(`${base}/location/${id}`);
   const selectedPresentation = useMemo(() => presentations.find((item) => item.id === selectedId), [presentations, selectedId]);
   useEffect(() => {
     if (!featuredFirstSlide) return;
@@ -44,8 +67,8 @@ function MapPage({ locations, presentations, regions, onManage }: { locations: L
     image.fetchPriority = 'high';
     image.src = featuredFirstSlide;
   }, [featuredFirstSlide]);
-  useEffect(() => { localStorage.setItem(STORED_LOCATIONS_KEY, JSON.stringify(draftLocations)); }, [draftLocations]);
-  useEffect(() => { setSelectedId(undefined); }, [region.id]);
+  useEffect(() => { localStorage.setItem(markersKey, JSON.stringify(draftLocations)); }, [markersKey, draftLocations]);
+  useEffect(() => { setSelectedId(undefined); }, [region?.id]);
 
   const selectOrOpen = (id: string) => editorMode ? setSelectedId(id) : open(id);
   const placeMarker = (x: number, y: number) => {
@@ -62,17 +85,21 @@ function MapPage({ locations, presentations, regions, onManage }: { locations: L
   };
   const switchRegion = (regionId: string) => setSearch(regionId === regions[0].id ? {} : { region: regionId });
 
-  return <div className="app"><header className="topbar"><div className="region-heading"><span className="eyebrow">Karten-Präsentationssystem</span>{regions.length > 1 ? <select className="region-select" aria-label="Karte auswählen" value={region.id} onChange={(event) => switchRegion(event.target.value)}>{regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select> : <h1>{region.name}</h1>}</div><div className="topbar-actions"><button className="manage-button" onClick={onManage}>Inhalte</button><button className={editorMode ? 'editor-toggle active' : 'editor-toggle'} onClick={() => { setEditorMode((current) => !current); setSelectedId(undefined); }}>{editorMode ? 'Editor beenden' : 'Marker bearbeiten'}</button>{editorMode && <button className="export-button" onClick={exportLocations} disabled={draftLocations.length === 0}>JSON exportieren ({draftLocations.length})</button>}{region.featuredPresentationId && <button className="roundtable" onClick={() => open(region.featuredPresentationId!)}>{region.featuredLabel ?? 'Treffpunkt'}</button>}</div></header><div className="map-workspace"><PresentationList presentations={regionContent.presentations} onOpen={selectOrOpen} editorMode={editorMode} selectedId={selectedId} excludedIds={['intro', region.featuredPresentationId ?? '']} /><MapView locations={regionContent.locations} onOpen={open} editorMode={editorMode} selectedName={selectedPresentation?.title} onPlace={placeMarker} mapSource={region.map} mapName={region.name} /></div></div>;
+  const eyebrow = canSwitch ? <Link className="eyebrow campaign-link" to="/" title="Andere Kampagne wählen">{campaign.name} ▾</Link> : <span className="eyebrow">{campaign.name}</span>;
+  if (!region) {
+    return <div className="app"><header className="topbar"><div className="region-heading">{eyebrow}<h1>Noch keine Karte</h1></div><div className="topbar-actions"><button className="manage-button" onClick={onManage}>Inhalte</button></div></header><div className="status empty-campaign"><p>Diese Kampagne enthält noch keine Karte.</p><p>Lade eine Karte über <strong>Inhalte</strong> hoch oder trage sie in <code>data/regions.json</code> im Kampagnenordner ein.</p><button onClick={onManage}>Inhalte öffnen</button></div></div>;
+  }
+  return <div className="app"><header className="topbar"><div className="region-heading">{eyebrow}{regions.length > 1 ? <select className="region-select" aria-label="Karte auswählen" value={region.id} onChange={(event) => switchRegion(event.target.value)}>{regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select> : <h1>{region.name}</h1>}</div><div className="topbar-actions"><button className="manage-button" onClick={onManage}>Inhalte</button><button className={editorMode ? 'editor-toggle active' : 'editor-toggle'} onClick={() => { setEditorMode((current) => !current); setSelectedId(undefined); }}>{editorMode ? 'Editor beenden' : 'Marker bearbeiten'}</button>{editorMode && <button className="export-button" onClick={exportLocations} disabled={draftLocations.length === 0}>JSON exportieren ({draftLocations.length})</button>}{region.featuredPresentationId && <button className="roundtable" onClick={() => open(region.featuredPresentationId!)}>{region.featuredLabel ?? 'Treffpunkt'}</button>}</div></header><div className="map-workspace"><PresentationList presentations={regionContent.presentations} onOpen={selectOrOpen} editorMode={editorMode} selectedId={selectedId} excludedIds={['intro', region.featuredPresentationId ?? '']} /><MapView locations={regionContent.locations} onOpen={open} editorMode={editorMode} selectedName={selectedPresentation?.title} onPlace={placeMarker} mapSource={region.map} mapName={region.name} /></div></div>;
 }
 
-function PresentationPage({ presentations }: { presentations: Presentation[] }) {
+function PresentationPage({ base, presentations }: { base: string; presentations: Presentation[] }) {
   const { id } = useParams();
   const navigate = useNavigate();
   const [search, setSearch] = useSearchParams();
   const presentation = presentations.find((item) => item.id === id);
   const initialSlide = Math.max(Number(search.get('slide') ?? '1') - 1, 0);
   const onSlide = useCallback((index: number) => setSearch(index > 0 ? { slide: String(index + 1) } : {}, { replace: true }), [setSearch]);
-  if (!presentation) return <div className="status error"><h1>Präsentation nicht gefunden</h1><code>{id}</code><button onClick={() => navigate('/')}>Zur Karte</button></div>;
-  const mapUrl = `/?region=${encodeURIComponent(presentation.region)}`;
+  if (!presentation) return <div className="status error"><h1>Präsentation nicht gefunden</h1><code>{id}</code><button onClick={() => navigate(base)}>Zur Karte</button></div>;
+  const mapUrl = `${base}?region=${encodeURIComponent(presentation.region)}`;
   return <PresentationViewer presentation={presentation} initialSlide={initialSlide} onSlide={onSlide} onClose={() => navigate(mapUrl)} />;
 }
