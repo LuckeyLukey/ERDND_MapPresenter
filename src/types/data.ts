@@ -30,7 +30,7 @@ export const regionSchema = z.object({
 
 export const presentationsSchema = z.array(presentationSchema);
 export const locationsSchema = z.array(locationSchema);
-export const regionsSchema = z.array(regionSchema).min(1);
+export const regionsSchema = z.array(regionSchema);
 export type Presentation = z.infer<typeof presentationSchema>;
 export type Location = z.infer<typeof locationSchema>;
 export type Region = z.infer<typeof regionSchema>;

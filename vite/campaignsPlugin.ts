@@ -1,0 +1,75 @@
+import { createReadStream } from 'node:fs';
+import { cp, mkdir, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Connect, Plugin, ResolvedConfig } from 'vite';
+import { CONTENT_PREFIX, listCampaigns, resolveCampaignFile, resolveCampaignsDir } from '../scripts/campaign-library.mjs';
+
+const MIME_TYPES: Record<string, string> = {
+  '.json': 'application/json; charset=utf-8',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.avif': 'image/avif',
+};
+
+/**
+ * Liefert die Kampagnen aus einem frei wählbaren Ordner außerhalb des App-Codes aus:
+ * - GET /campaign-files/index.json  → Liste aller Kampagnen
+ * - GET /campaign-files/<id>/...    → Dateien einer Kampagne
+ * Beim Build wird der Kampagnen-Ordner nach dist/campaign-files kopiert.
+ */
+export function campaignsPlugin(): Plugin {
+  const campaignsDir = resolveCampaignsDir();
+  let config: ResolvedConfig;
+
+  const middleware: Connect.NextHandleFunction = (request, response, next) => {
+    const url = request.url?.split('?')[0] ?? '';
+    if (!url.startsWith(CONTENT_PREFIX)) return next();
+    const relative = url.slice(CONTENT_PREFIX.length);
+    if (relative === 'index.json') {
+      listCampaigns(campaignsDir)
+        .then((campaigns) => {
+          response.setHeader('Content-Type', MIME_TYPES['.json']);
+          response.setHeader('Cache-Control', 'no-store');
+          response.end(JSON.stringify(campaigns));
+        })
+        .catch(next);
+      return;
+    }
+    const file = resolveCampaignFile(campaignsDir, relative);
+    if (!file) { response.statusCode = 404; response.end(); return; }
+    stat(file)
+      .then((details) => {
+        if (!details.isFile()) throw Object.assign(new Error('not a file'), { code: 'ENOENT' });
+        response.setHeader('Content-Type', MIME_TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream');
+        response.setHeader('Content-Length', details.size);
+        response.setHeader('Cache-Control', 'no-cache');
+        createReadStream(file).pipe(response);
+      })
+      .catch(() => { response.statusCode = 404; response.end(); });
+  };
+
+  return {
+    name: 'map-presenter-campaigns',
+    configResolved(resolved) { config = resolved; },
+    configureServer(server) {
+      server.config.logger.info(`  Kampagnen-Ordner: ${campaignsDir}`);
+      server.middlewares.use(middleware);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(middleware);
+    },
+    async closeBundle() {
+      if (config.command !== 'build' || process.env.VITEST) return;
+      const target = path.resolve(config.root, config.build.outDir, CONTENT_PREFIX.slice(1));
+      const campaigns = await listCampaigns(campaignsDir);
+      await mkdir(target, { recursive: true });
+      for (const campaign of campaigns) await cp(path.join(campaignsDir, campaign.id), path.join(target, campaign.id), { recursive: true });
+      await writeFile(path.join(target, 'index.json'), JSON.stringify(campaigns));
+      config.logger.info(`${campaigns.length} Kampagne(n) aus ${campaignsDir} nach ${target} kopiert.`);
+    },
+  };
+}

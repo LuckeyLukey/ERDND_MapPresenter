@@ -1,28 +1,24 @@
-import { cp, mkdir, readdir, stat } from 'node:fs/promises';
+// Legt beim ersten Start eine Demo-Kampagne an, sofern im Kampagnen-Ordner noch nichts liegt.
+// Vorhandene Kampagnen werden niemals verändert.
+import { cp } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { listCampaigns, projectRoot, resolveCampaignsDir } from './campaign-library.mjs';
 
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const sourceRoot = path.join(projectRoot, 'examples', 'demo-project', 'public');
-const targetRoot = path.join(projectRoot, 'public');
+const campaignsDir = resolveCampaignsDir();
+const demoSource = path.join(projectRoot, 'examples', 'campaigns', 'demo');
+const legacyData = path.join(projectRoot, 'public', 'data', 'regions.json');
 
-await copyMissing(sourceRoot, targetRoot);
+if ((await listCampaigns(campaignsDir)).length > 0) process.exit(0);
 
-async function copyMissing(source, target) {
-  await mkdir(target, { recursive: true });
-  for (const entry of await readdir(source, { withFileTypes: true })) {
-    const sourcePath = path.join(source, entry.name);
-    const targetPath = path.join(target, entry.name);
-    if (entry.isDirectory()) {
-      await copyMissing(sourcePath, targetPath);
-    } else if (!(await exists(targetPath))) {
-      await cp(sourcePath, targetPath, { errorOnExist: true });
-      process.stdout.write(`Demo-Datei angelegt: ${path.relative(projectRoot, targetPath)}\n`);
-    }
-  }
+if (existsSync(legacyData)) {
+  process.stdout.write(
+    '\nHinweis: Unter public/ liegen noch Kampagnendaten im alten Format.\n' +
+      'Übernimm sie mit: npm run migrate:public -- --id meine-kampagne --name "Meine Kampagne"\n\n',
+  );
+  process.exit(0);
 }
 
-async function exists(target) {
-  try { await stat(target); return true; }
-  catch (error) { if (error?.code === 'ENOENT') return false; throw error; }
-}
+const target = path.join(campaignsDir, 'demo');
+await cp(demoSource, target, { recursive: true, errorOnExist: true, force: false });
+process.stdout.write(`Demo-Kampagne angelegt: ${target}\n`);

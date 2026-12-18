@@ -70,3 +70,13 @@ button { font: inherit; }
 @media (max-width: 800px) { .poi-panel { position: absolute; inset: 0 auto 0 0; }.poi-panel.open { width: min(308px, calc(100vw - 32px)); }.map-workspace { grid-template-columns: 48px minmax(0, 1fr); } }
 @media (max-width: 700px) { .topbar h1 { font-size: 24px; }.topbar-actions { gap: 4px; }.roundtable, .manage-button, .editor-toggle, .export-button { padding: 7px 8px; font-size: 12px; }.eyebrow { display: none; }.manager-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .topbar { min-height: 58px; padding-inline: 8px; }.map-shell { padding: 8px; }.viewer-header { top: 4px; left: 4px; right: 4px; }.viewer-controls { bottom: 4px; } }
+.campaign-link { color: #c3b481; text-decoration: none; }.campaign-link:hover, .campaign-link:focus-visible { color: #f2e5b8; outline: none; text-decoration: underline; }
+.status-link { color: #f2e5b8; }
+.empty-campaign { min-height: 0; color: #cfc5a8; }.empty-campaign p { margin: 0; }.empty-campaign button { justify-self: center; }
+.campaign-home { min-height: 100vh; overflow-y: auto; display: grid; align-content: center; justify-items: center; gap: 22px; padding: 40px 18px; background: radial-gradient(circle at 50% 0, #302b1f, #11100d 55%); }
+.campaign-home header { display: grid; gap: 4px; text-align: center; }.campaign-home h1 { margin: 0; font-size: clamp(28px, 4vw, 44px); font-weight: 500; letter-spacing: .06em; }
+.campaign-home code { padding: 8px 12px; color: #f2e5b8; background: #211d14; border: 1px solid #5d5133; }
+.campaign-list { width: min(560px, 100%); display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.campaign-list a { display: grid; gap: 4px; padding: 16px 18px; color: #eee9d8; background: #211d14; border: 1px solid #5d5133; text-decoration: none; }
+.campaign-list a:hover, .campaign-list a:focus-visible { background: #3b3320; border-color: #d8c47d; outline: none; }
+.campaign-list strong { font-size: 22px; font-weight: 500; }.campaign-list span { color: #cfc5a8; font: 14px Arial, sans-serif; }
