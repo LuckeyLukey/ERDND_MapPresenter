@@ -15,4 +15,9 @@ describe('contentForRegion', () => {
     expect(result.locations.map((item) => item.id)).toEqual(['b']);
     expect(result.presentations.map((item) => item.id)).toEqual(['b']);
   });
+
+  it('zeigt keine Marker, deren Präsentation es nicht gibt', () => {
+    const orphan = { id: 'alt-a', name: 'A', region: 'north', x: 10, y: 20, presentationId: 'alt-a', visible: true };
+    expect(contentForRegion('north', [orphan], []).locations).toEqual([]);
+  });
 });
