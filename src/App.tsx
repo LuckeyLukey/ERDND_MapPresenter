@@ -11,6 +11,7 @@ import { locationsSchema, type Location, type Presentation } from './types/data'
 import type { Region } from './types/data';
 import type { CampaignSummary } from './campaigns/campaigns';
 import { contentForRegion } from './utils/regions';
+import { dropDuplicateMarkers } from './utils/markers';
 import { markerVisibility, setMarkerVisibility } from './utils/visibility';
 import { markersStorageKey, mergeById } from './storage/campaignStore';
 import { FolderGate } from './components/FolderGate';
@@ -67,9 +68,9 @@ function MapPage({ campaign, base, canSwitch, locations, presentations, regions,
   const [draftLocations, setDraftLocations] = useState<Location[]>(() => {
     try {
       const stored = localStorage.getItem(markersKey);
-      if (stored) return mergeById(locations, locationsSchema.parse(JSON.parse(stored)));
+      if (stored) return dropDuplicateMarkers(mergeById(locations, locationsSchema.parse(JSON.parse(stored))), presentations);
     } catch { localStorage.removeItem(markersKey); }
-    return locations;
+    return dropDuplicateMarkers(locations, presentations);
   });
   const regionContent = useMemo(() => contentForRegion(region?.id ?? '', draftLocations, presentations), [region?.id, draftLocations, presentations]);
   const visibility = useMemo(() => markerVisibility(regionContent.locations), [regionContent.locations]);
