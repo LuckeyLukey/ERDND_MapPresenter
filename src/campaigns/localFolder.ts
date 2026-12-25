@@ -12,6 +12,11 @@ export interface LocalFolder {
   listDirectories(path: string[]): Promise<string[]>;
   /** Datei unter `path` oder undefined, wenn sie fehlt. Groß-/Kleinschreibung wird wie unter Windows ignoriert, wenn kein exakter Treffer existiert. */
   getFile(path: string[]): Promise<File | undefined>;
+  /**
+   * Schreibt eine Textdatei (fehlende Unterordner werden angelegt). Nur vorhanden, wenn der Browser
+   * in den Ordner schreiben kann (File System Access API). Fragt beim ersten Mal nach Schreibzugriff.
+   */
+  writeFile?(path: string[], content: string): Promise<void>;
 }
 
 /** Minimale Typen der File System Access API, soweit sie nicht in lib.dom enthalten sind. */
@@ -70,6 +75,25 @@ export function fromDirectoryHandle(root: DirectoryHandle): LocalFolder {
       const entry = directory && await find(directory, path[path.length - 1]);
       return entry?.kind === 'file' ? entry.handle.getFile() : undefined;
     },
+    async writeFile(path, content) {
+      if (path.length === 0) throw new Error('Kein Dateiname angegeben.');
+      if (root.requestPermission && (await root.requestPermission({ mode: 'readwrite' })) !== 'granted') {
+        throw new Error('Der Schreibzugriff auf den Ordner wurde nicht erlaubt.');
+      }
+      let directory: DirectoryHandle = root;
+      for (const segment of path.slice(0, -1)) {
+        const existing = await find(directory, segment);
+        directory = existing?.kind === 'directory' ? existing.handle : await directory.getDirectoryHandle(segment, { create: true }) as DirectoryHandle;
+        listings.clear();
+      }
+      const name = path[path.length - 1];
+      const existing = await find(directory, name);
+      const handle = existing?.kind === 'file' ? existing.handle : await directory.getFileHandle(name, { create: true });
+      const writable = await (handle as FileSystemFileHandle & { createWritable(): Promise<{ write(data: string): Promise<void>; close(): Promise<void> }> }).createWritable();
+      await writable.write(content);
+      await writable.close();
+      listings.delete(directory);
+    },
   };
 }
 
@@ -77,7 +101,7 @@ export function fromDirectoryHandle(root: DirectoryHandle): LocalFolder {
  * Ordner aus einer Dateiliste, z. B. von <input type="file" webkitdirectory>.
  * `path` ist der Pfad relativ zum gewählten Ordner, ohne dessen Namen.
  */
-export function fromFileEntries(name: string, entries: Iterable<{ path: string; file: File }>): LocalFolder {
+export function fromFileEntries(name: string, entries: Iterable<{ path: string; file: File }>, options: { writable?: boolean } = {}): LocalFolder {
   const files = new Map<string, File>();
   const lowerFiles = new Map<string, File>();
   const directories = new Map<string, Set<string>>();
@@ -99,6 +123,14 @@ export function fromFileEntries(name: string, entries: Iterable<{ path: string; 
       const key = path.join('/');
       return files.get(key) ?? lowerFiles.get(key.toLowerCase());
     },
+    ...(options.writable ? {
+      async writeFile(path: string[], content: string) {
+        const key = path.join('/');
+        const file = new File([content], path[path.length - 1]);
+        files.set(key, file);
+        lowerFiles.set(key.toLowerCase(), file);
+      },
+    } : {}),
   };
 }
 

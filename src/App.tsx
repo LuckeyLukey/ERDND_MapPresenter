@@ -14,7 +14,7 @@ import { contentForRegion } from './utils/regions';
 import { markerVisibility, setMarkerVisibility } from './utils/visibility';
 import { markersStorageKey, mergeById } from './storage/campaignStore';
 import { FolderGate } from './components/FolderGate';
-import { ContentSourceContext, folderModeOnly } from './campaigns/sources';
+import { ContentSourceContext, folderModeOnly, useContentSource } from './campaigns/sources';
 
 export default function App() {
   if (!folderModeOnly) return <Campaigns />;
@@ -55,6 +55,8 @@ type MapPageProps = { campaign: CampaignSummary; base: string; canSwitch: boolea
 
 function MapPage({ campaign, base, canSwitch, locations, presentations, regions, onManage, onChangeFolder }: MapPageProps) {
   const navigate = useNavigate();
+  const source = useContentSource();
+  const [saveState, setSaveState] = useState<{ status: 'idle' | 'saving' | 'saved' } | { status: 'error'; message: string }>({ status: 'idle' });
   const [search, setSearch] = useSearchParams();
   const markersKey = markersStorageKey(campaign.id);
   const requestedRegion = search.get('region');
@@ -91,8 +93,20 @@ function MapPage({ campaign, base, canSwitch, locations, presentations, regions,
     setDraftLocations((current) => [...current.filter((item) => item.id !== location.id), location]);
   };
   const toggleVisibility = (presentationId: string, visible: boolean) => setDraftLocations((current) => setMarkerVisibility(current, presentationId, visible));
+  const sortedLocations = () => [...draftLocations].sort((left, right) => left.name.localeCompare(right.name, 'de'));
+  const saveLocations = async () => {
+    if (!source.saveJson) return;
+    setSaveState({ status: 'saving' });
+    try {
+      await source.saveJson(campaign.id, 'data/locations.json', sortedLocations());
+      setSaveState({ status: 'saved' });
+    } catch (error) {
+      setSaveState({ status: 'error', message: error instanceof Error ? error.message : String(error) });
+    }
+  };
+  useEffect(() => { setSaveState((current) => current.status === 'saved' ? { status: 'idle' } : current); }, [draftLocations]);
   const exportLocations = () => {
-    const sorted = [...draftLocations].sort((left, right) => left.name.localeCompare(right.name, 'de'));
+    const sorted = sortedLocations();
     const url = URL.createObjectURL(new Blob([`${JSON.stringify(sorted, null, 2)}\n`], { type: 'application/json' }));
     const anchor = document.createElement('a');
     anchor.href = url; anchor.download = 'locations.json'; anchor.click();
@@ -105,7 +119,7 @@ function MapPage({ campaign, base, canSwitch, locations, presentations, regions,
   if (!region) {
     return <div className="app"><header className="topbar"><div className="region-heading">{eyebrow}<h1>Noch keine Karte</h1></div><div className="topbar-actions">{folderButton}<button className="manage-button" onClick={onManage}>Inhalte</button></div></header><div className="status empty-campaign"><p>Diese Kampagne enthält noch keine Karte.</p><p>Lade eine Karte über <strong>Inhalte</strong> hoch oder trage sie in <code>data/regions.json</code> im Kampagnenordner ein.</p><button onClick={onManage}>Inhalte öffnen</button></div></div>;
   }
-  return <div className="app"><header className="topbar"><div className="region-heading">{eyebrow}{regions.length > 1 ? <select className="region-select" aria-label="Karte auswählen" value={region.id} onChange={(event) => switchRegion(event.target.value)}>{regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select> : <h1>{region.name}</h1>}</div><div className="topbar-actions">{folderButton}<button className="manage-button" onClick={onManage}>Inhalte</button><button className={editorMode ? 'editor-toggle active' : 'editor-toggle'} onClick={() => { setEditorMode((current) => !current); setSelectedId(undefined); }}>{editorMode ? 'Editor beenden' : 'Marker bearbeiten'}</button>{editorMode && <button className="export-button" onClick={exportLocations} disabled={draftLocations.length === 0}>JSON exportieren ({draftLocations.length})</button>}{region.featuredPresentationId && <button className="roundtable" onClick={() => open(region.featuredPresentationId!)}>{region.featuredLabel ?? 'Treffpunkt'}</button>}</div></header><div className="map-workspace"><PresentationList presentations={regionContent.presentations} onOpen={selectOrOpen} editorMode={editorMode} selectedId={selectedId} visibility={visibility} onToggleVisibility={toggleVisibility} excludedIds={['intro', region.featuredPresentationId ?? '']} /><MapView locations={regionContent.locations} onOpen={open} editorMode={editorMode} selectedName={selectedPresentation?.title} onPlace={placeMarker} mapSource={region.map} mapName={region.name} /></div></div>;
+  return <div className="app"><header className="topbar"><div className="region-heading">{eyebrow}{regions.length > 1 ? <select className="region-select" aria-label="Karte auswählen" value={region.id} onChange={(event) => switchRegion(event.target.value)}>{regions.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select> : <h1>{region.name}</h1>}</div><div className="topbar-actions">{folderButton}<button className="manage-button" onClick={onManage}>Inhalte</button><button className={editorMode ? 'editor-toggle active' : 'editor-toggle'} onClick={() => { setEditorMode((current) => !current); setSelectedId(undefined); }}>{editorMode ? 'Editor beenden' : 'Marker bearbeiten'}</button>{editorMode && source.saveJson && <button className="export-button" onClick={saveLocations} disabled={draftLocations.length === 0 || saveState.status === 'saving'} title={saveState.status === 'error' ? saveState.message : 'Schreibt data/locations.json in den Ordner der Kampagne'}>{saveState.status === 'saving' ? 'Speichert …' : saveState.status === 'saved' ? 'Gespeichert ✓' : saveState.status === 'error' ? 'Speichern fehlgeschlagen' : `Im Ordner speichern (${draftLocations.length})`}</button>}{editorMode && <button className="export-button" onClick={exportLocations} disabled={draftLocations.length === 0}>{source.saveJson ? 'JSON' : `JSON exportieren (${draftLocations.length})`}</button>}{editorMode && saveState.status === 'error' && <span className="save-error" role="alert">{saveState.message}</span>}{region.featuredPresentationId && <button className="roundtable" onClick={() => open(region.featuredPresentationId!)}>{region.featuredLabel ?? 'Treffpunkt'}</button>}</div></header><div className="map-workspace"><PresentationList presentations={regionContent.presentations} onOpen={selectOrOpen} editorMode={editorMode} selectedId={selectedId} visibility={visibility} onToggleVisibility={toggleVisibility} excludedIds={['intro', region.featuredPresentationId ?? '']} /><MapView locations={regionContent.locations} onOpen={open} editorMode={editorMode} selectedName={selectedPresentation?.title} onPlace={placeMarker} mapSource={region.map} mapName={region.name} /></div></div>;
 }
 
 function PresentationPage({ base, presentations }: { base: string; presentations: Presentation[] }) {
