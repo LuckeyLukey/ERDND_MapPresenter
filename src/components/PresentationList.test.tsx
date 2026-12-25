@@ -25,4 +25,16 @@ describe('PresentationList', () => {
     expect(onOpen).toHaveBeenCalledWith('fort-haight');
     expect(screen.queryByRole('button', { name: /Hainhöhle/ })).not.toBeInTheDocument();
   });
+
+  it('bietet das Verstecken und Zeigen nur für Orte mit Marker an', () => {
+    const onToggle = vi.fn();
+    const onOpen = vi.fn();
+    const camp = { id: 'camp', title: 'Lager', region: 'limgrave', slides: ['/1.webp'] };
+    render(<PresentationList presentations={[...presentations, camp]} onOpen={onOpen} visibility={new Map([['hainhoehle', true], ['fort-haight', false]])} onToggleVisibility={onToggle} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Hainhöhle auf der Karte verstecken' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fort Haight auf der Karte zeigen' }));
+    expect(onToggle.mock.calls).toEqual([['hainhoehle', false], ['fort-haight', true]]);
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Lager auf der Karte/ })).not.toBeInTheDocument();
+  });
 });
