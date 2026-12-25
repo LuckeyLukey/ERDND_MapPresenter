@@ -50,4 +50,14 @@ describe('createFolderSource', () => {
     expect(await source.resolveAsset('erdnd', '../../geheim.txt')).not.toMatch(/^blob:/u);
     expect(created).toHaveLength(4);
   });
+
+  it('speichert JSON in den Ordner der Kampagne, wenn der Ordner beschreibbar ist', async () => {
+    const readOnly = createFolderSource(fromFileEntries('Kampagnen', [{ path: 'erdnd/data/regions.json', file: file('[]') }]));
+    expect(readOnly.saveJson).toBeUndefined();
+    const source = createFolderSource(fromFileEntries('Kampagnen', [{ path: 'erdnd/data/regions.json', file: file('[]') }], { writable: true }));
+    await source.listCampaigns();
+    await source.saveJson!('erdnd', 'data/locations.json', [{ id: 'a', x: 12.5 }]);
+    expect(await source.readJson('erdnd', 'data/locations.json')).toEqual([{ id: 'a', x: 12.5 }]);
+    await expect(source.saveJson!('erdnd', '../x.json', [])).rejects.toThrow();
+  });
 });

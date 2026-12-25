@@ -20,7 +20,11 @@ export interface ContentSource {
   resolveAsset(campaignId: string, value: string): Promise<string>;
   /** Gibt URLs frei, die resolveAsset erzeugt hat. */
   release(urls: string[]): void;
+  /** Schreibt eine JSON-Datei in den Ordner der Kampagne. Fehlt, wenn die Quelle nicht schreiben kann. */
+  saveJson?(campaignId: string, path: string, data: unknown): Promise<void>;
 }
+
+const toJsonText = (data: unknown) => `${JSON.stringify(data, null, 2)}\n`;
 
 /** Ob die App ohne Server-Kampagnen gebaut wurde (npm run build:cloudflare, npm run dev:folder). */
 export const folderModeOnly = import.meta.env.VITE_CONTENT_SOURCE === 'folder';
@@ -38,6 +42,13 @@ export const serverSource: ContentSource = {
   },
   async resolveAsset(campaignId, value) { return resolveContentPath(campaignId, value); },
   release() { /* nichts zu tun */ },
+  // Nur der lokale Entwicklungsserver (npm run dev) nimmt Änderungen an, siehe vite/campaignsPlugin.ts.
+  ...(import.meta.env.DEV ? {
+    async saveJson(campaignId: string, path: string, data: unknown) {
+      const response = await fetch(`${campaignBase(campaignId)}${path}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: toJsonText(data) });
+      if (!response.ok) throw new Error(`Speichern fehlgeschlagen (${response.status}): ${await response.text()}`);
+    },
+  } : {}),
 };
 
 const CAMPAIGN_ID = /^[a-z0-9][a-z0-9-]*$/u;
@@ -115,6 +126,13 @@ export function createFolderSource(folder: LocalFolder, options: FolderSourceOpt
       return `${folder.name}/${[...prefix, withoutPrefix].join('/')}`;
     },
     release(urls) { urls.filter((url) => url.startsWith('blob:')).forEach(revokeUrl); },
+    ...(folder.writeFile ? {
+      async saveJson(campaignId: string, path: string, data: unknown) {
+        const segments = toSegments(path);
+        if (!segments) throw new Error(`Ungültiger Pfad: ${path}`);
+        await folder.writeFile!([...findCampaign(campaignId), ...segments], toJsonText(data));
+      },
+    } : {}),
   };
 }
 
