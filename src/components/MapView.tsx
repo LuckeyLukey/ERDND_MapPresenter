@@ -25,14 +25,14 @@ export function MapView({ locations, onOpen, editorMode = false, selectedName, o
     <main className={editorMode ? 'map-shell editing' : 'map-shell'}>
       <div className="map-frame" onClick={handleMapClick}>
         <img className="map-image" src={mapSource} alt={`Karte von ${mapName}`} />
-        {locations.filter((location) => location.visible).map((location) => (
+        {locations.filter((location) => location.visible || editorMode).map((location) => (
           <button
-            className="marker"
+            className={location.visible ? 'marker' : 'marker hidden-marker'}
             key={location.id}
             style={{ left: `${location.x}%`, top: `${location.y}%` }}
             onClick={(event) => { event.stopPropagation(); if (!editorMode) onOpen(location.presentationId, event.currentTarget); }}
-            aria-label={location.name}
-            title={location.name}
+            aria-label={location.visible ? location.name : `${location.name} (versteckt)`}
+            title={location.visible ? location.name : `${location.name} (versteckt)`}
           ><span aria-hidden="true">◆</span><span className="marker-label">{location.name}</span></button>
         ))}
         {editorMode && <div className="editor-banner">{selectedName ? `Position setzen: ${selectedName}` : 'Zuerst einen POI aus der Liste auswählen'}</div>}

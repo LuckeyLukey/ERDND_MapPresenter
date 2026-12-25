@@ -11,7 +11,7 @@ Eine lokale, datengetriebene Webanwendung für interaktive Kampagnenkarten und b
 - bildschirmfüllender Präsentationsmodus
 - Steuerung über Maus, Pfeiltasten, Leertaste und Escape
 - Vollbildmodus und Vorladen benachbarter Bilder
-- Sichtbarkeit einzelner Locations konfigurierbar
+- Orte auf der Karte verstecken und nach und nach enthüllen
 - lokale JSON-Konfiguration ohne Backend oder Datenbank
 - Inhaltsmanager zum Hochladen von Karten und Slides
 - lokale Browser-Datenbank mit ZIP-Import und -Export
@@ -189,6 +189,14 @@ Slides sollten mit führenden Nullen benannt werden. Jedes Bildformat, das der B
 7. Die heruntergeladene Datei als `data/locations.json` in den Ordner der Kampagne speichern.
 
 Die Koordinaten werden als Prozentwerte zwischen 0 und 100 gespeichert und skalieren deshalb gemeinsam mit dem Kartenbild.
+
+### Orte verstecken und enthüllen
+
+Jeder Ort mit gesetztem Marker hat in der Liste **Orte** ein Auge. Ein Klick darauf versteckt den Marker auf der Karte, ein weiterer zeigt ihn wieder. So lassen sich alle Orte vorab setzen und während des Spiels nach und nach enthüllen.
+
+- Versteckte Orte bleiben in der Liste (ausgegraut) und lassen sich dort weiterhin öffnen. Wer den Bildschirm mit Spielern teilt, klappt die Liste über **Orte** am linken Rand ein.
+- Unter **Marker bearbeiten** erscheinen versteckte Marker halbtransparent auf der Karte. Beim Verschieben bleiben sie versteckt.
+- Der Zustand wird im Browser gespeichert und steht im JSON-Export als `"visible": false`.
 
 ### Umstieg vom alten Format
 

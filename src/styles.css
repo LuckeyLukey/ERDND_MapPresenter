@@ -24,6 +24,7 @@ button { font: inherit; }
 .marker-label { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); display: none; white-space: nowrap; background: #111; padding: 5px 8px; }
 .marker:hover .marker-label, .marker:focus-visible .marker-label { display: block; }
 .marker:focus-visible { outline: 3px solid #fff1aa; outline-offset: 3px; }
+.marker.hidden-marker { opacity: .5; border-style: dashed; }
 .editor-banner { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 8px 12px; color: #fff4cc; background: #0b0907d9; border: 1px solid #b69c51; border-radius: 4px; font: 13px Arial, sans-serif; text-align: center; pointer-events: none; }
 .poi-panel { z-index: 3; width: 48px; height: 100%; min-height: 0; display: grid; grid-template-columns: 48px minmax(0, 260px); grid-template-rows: minmax(0, 1fr) auto; overflow: hidden; background: #15130f; border-right: 1px solid #71633a66; box-shadow: 8px 0 24px #0005; }
 .poi-panel.open { width: 308px; }
@@ -38,11 +39,16 @@ button { font: inherit; }
 .poi-count { color: #9d947b; font: 11px Arial, sans-serif; text-transform: uppercase; letter-spacing: .08em; }
 .poi-content ul { min-height: 0; overflow-y: auto; margin: 0; padding: 0 4px 0 0; list-style: none; scrollbar-color: #756742 #16130d; }
 .poi-content li + li { margin-top: 3px; }
-.poi-content li button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 9px; color: #ddd5bd; text-align: left; background: transparent; border: 1px solid transparent; cursor: pointer; }
-.poi-content li button span { min-width: 22px; color: #968b6d; font: 11px Arial, sans-serif; text-align: right; }
-.poi-content li button:hover, .poi-content li button:focus-visible { color: #fff4cd; background: #302a1b; border-color: #75653a; outline: none; }
-.poi-content li button.selected { color: #171309; background: #d0b763; border-color: #f1dc94; }
-.poi-content li button.selected span { color: #4a3e20; }
+.poi-content li { display: flex; align-items: stretch; gap: 2px; }
+.poi-content li .poi-open { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 9px; color: #ddd5bd; text-align: left; background: transparent; border: 1px solid transparent; cursor: pointer; }
+.poi-content li .poi-open span { min-width: 22px; color: #968b6d; font: 11px Arial, sans-serif; text-align: right; }
+.poi-content li .poi-open:hover, .poi-content li .poi-open:focus-visible { color: #fff4cd; background: #302a1b; border-color: #75653a; outline: none; }
+.poi-content li .poi-open.selected { color: #171309; background: #d0b763; border-color: #f1dc94; }
+.poi-content li .poi-open.selected span { color: #4a3e20; }
+.poi-content li.hidden-on-map .poi-open:not(.selected) { color: #8d866f; font-style: italic; }
+.poi-visibility { flex: none; width: 32px; display: grid; place-items: center; padding: 0; color: #c3b481; background: transparent; border: 1px solid transparent; cursor: pointer; }
+.hidden-on-map .poi-visibility { color: #7d7458; }
+.poi-visibility:hover, .poi-visibility:focus-visible { color: #fff4cd; background: #302a1b; border-color: #75653a; outline: none; }
 .poi-empty { color: #aaa087; font-size: 14px; }
 .editor-hint { grid-column: 2; padding: 8px 12px; color: #d7c88e; background: #282214; border-top: 1px solid #71633a66; font: 12px/1.35 Arial, sans-serif; }
 .viewer { position: fixed; inset: 0; display: grid; background: #050505; overflow: hidden; }
